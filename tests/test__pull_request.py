@@ -217,6 +217,34 @@ def test__pull_request__can_raise_a_pull_request_on_github__with_custom_paramete
     assert captured.out == "\x1b[0;32mOpening PR at: https://github.com/owner/repository/compare/main...feature-branch?quick_pull=1&title=This+is+a+title&template=custom.md&tags=tag1,tag2,tag3\x1b[0m\n"
 
 
+def test__pull_request__can_raise_a_pull_request_on_github__with_custom_target_branch(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture,
+):
+    monkeypatch.setattr(
+        _git,
+        "get_remote_url",
+        lambda: "git@github.com:owner/repository",
+    )
+    monkeypatch.setattr(
+        _git,
+        "get_current_branch_name",
+        lambda: "feature-branch",
+    )
+    monkeypatch.setattr(
+        webbrowser,
+        "open",
+        lambda _: None,
+    )
+
+    rc = main(["--target", "custom-target"])
+    captured = capsys.readouterr()
+
+    assert rc == 0
+    assert captured.err == ""
+    assert captured.out == "\x1b[0;32mOpening PR at: https://github.com/owner/repository/compare/custom-target...feature-branch?quick_pull=1\x1b[0m\n"
+
+
 @pytest.mark.parametrize(
     "args",
     [
