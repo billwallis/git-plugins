@@ -23,6 +23,7 @@ def _github_pull_request_url_with_params(
     host_url: str,
     branch_name: str,
     parameters: dict[str, str],
+    target_name: str | None = None,
 ) -> str:
     """
     https://docs.github.com/en/pull-requests/reference/using-query-parameters-to-create-a-pull-request
@@ -41,12 +42,13 @@ def _github_pull_request_url_with_params(
         safe=",",
     )
 
-    # Assume we always want to merge back to the base branch, not any
-    # intermediate branches (e.g. `main` -> `foo` -> `bar` would merge `bar`
-    # into `main`)
-    base_branch = git.get_default_branch_name()
+    if target_name is None:
+        # Assume we always want to merge back to the base branch, not any
+        # intermediate branches (e.g. `main` -> `foo` -> `bar` would merge `bar`
+        # into `main`)
+        target_name = git.get_default_branch_name()
 
-    return f"{host_url}/compare/{base_branch}...{branch_name}?{params}"
+    return f"{host_url}/compare/{target_name}...{branch_name}?{params}"
 
 
 def _parse_values(key: str, values: list) -> tuple[str, Any]:
@@ -100,6 +102,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         action=argparse.BooleanOptionalAction,
         default=False,
     )
+    parser.add_argument(
+        "--target",
+        help="the branch to raise the PR into. defaults to the default branch",
+    )
     args, unknown_args = parser.parse_known_args(argv)
 
     remote_url = git.get_remote_url()
@@ -114,11 +120,12 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     branch_name = git.get_current_branch_name()
     if http_url.startswith("https://github.com"):
-        if unknown_args:
+        if unknown_args or args.target is not None:
             pull_request_url = _github_pull_request_url_with_params(
                 http_url,
                 branch_name,
-                parameters=collect_unknown_args(unknown_args),
+                parameters=collect_unknown_args(unknown_args) if unknown_args else {},
+                target_name=args.target,
             )
         else:
             pull_request_url = _github_pull_request_url(http_url, branch_name)
