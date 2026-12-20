@@ -5,7 +5,6 @@ Raise pull requests.
 import argparse
 import sys
 import urllib.parse
-import warnings
 import webbrowser
 from collections.abc import Sequence
 from typing import Any
@@ -93,7 +92,9 @@ def collect_unknown_args(args: list[str]) -> dict[str, str]:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    parser = argparse.ArgumentParser()
+    parser = argparse.ArgumentParser(
+        description="implicitly supports GitHub's query parameters, see: https://docs.github.com/en/pull-requests/reference/using-query-parameters-to-create-a-pull-request"
+    )
     parser.add_argument(
         "--push",
         action=argparse.BooleanOptionalAction,
